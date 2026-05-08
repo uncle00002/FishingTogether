@@ -1,0 +1,4 @@
+repository "FishingTogether/FishingTogether@18967082741777@cloud"
+  path "/"
+    br "/main"
+    co "/main"

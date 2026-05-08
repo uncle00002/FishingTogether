@@ -1,0 +1,174 @@
+using UnityEngine;
+
+/// <summary>
+/// Individual fish swimming behavior in the ocean.
+/// </summary>
+public class SwimmingFish : MonoBehaviour
+{
+    public Color FishColor { get; private set; }
+    public bool IsHooked { get; private set; }
+    public bool IsNibbling { get; private set; }
+
+    float swimSpeed;
+    float swimDirection = 1f;
+    float verticalWobble;
+    float wobbleSpeed;
+    float wobbleAmount;
+    Vector3 nibbleTarget;
+    bool isFleeing;
+    float fleeTimer;
+
+    // Bounds
+    float minX = -9f;
+    float maxX = 9f;
+    float minY = -4.5f;
+    float maxY = -0.8f;
+
+    float turnCooldown;
+    float lifetime;
+
+    public void Initialize(Color color, float speed, Vector3 startPos, float direction)
+    {
+        FishColor = color;
+        swimSpeed = speed;
+        swimDirection = direction;
+        transform.position = startPos;
+        wobbleSpeed = Random.Range(2f, 4f);
+        wobbleAmount = Random.Range(0.01f, 0.03f);
+
+        // Create the fish sprite
+        var sprite = ProceduralSprites.CreateFishSprite(48, 32, color);
+        var sr = gameObject.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.sortingOrder = -80;
+
+        // Flip based on direction
+        transform.localScale = new Vector3(direction > 0 ? -0.5f : 0.5f, 0.5f, 1);
+    }
+
+    void Update()
+    {
+        lifetime += Time.deltaTime;
+
+        if (IsHooked)
+        {
+            // Fish follows the bobber/line when hooked
+            return;
+        }
+
+        if (isFleeing)
+        {
+            UpdateFleeing();
+            return;
+        }
+
+        if (IsNibbling)
+        {
+            UpdateNibbling();
+            return;
+        }
+
+        UpdateSwimming();
+    }
+
+    void UpdateSwimming()
+    {
+        // Horizontal movement
+        float x = swimDirection * swimSpeed * Time.deltaTime;
+
+        // Vertical wobble
+        verticalWobble += wobbleSpeed * Time.deltaTime;
+        float y = Mathf.Sin(verticalWobble) * wobbleAmount;
+
+        transform.Translate(new Vector3(x, y, 0), Space.World);
+
+        // Turn at bounds
+        turnCooldown -= Time.deltaTime;
+        if (turnCooldown <= 0)
+        {
+            if (transform.position.x > maxX || transform.position.x < minX)
+            {
+                swimDirection *= -1;
+                transform.localScale = new Vector3(swimDirection > 0 ? -0.5f : 0.5f, 0.5f, 1);
+                turnCooldown = 1f;
+            }
+        }
+
+        // Random direction change
+        if (Random.value < 0.002f)
+        {
+            swimDirection *= -1;
+            transform.localScale = new Vector3(swimDirection > 0 ? -0.5f : 0.5f, 0.5f, 1);
+            turnCooldown = 1f;
+        }
+
+        // Keep in vertical bounds
+        var pos = transform.position;
+        pos.y = Mathf.Clamp(pos.y, minY, maxY);
+        transform.position = pos;
+
+        // Destroy if too old and off screen
+        if (lifetime > 30f && (pos.x < minX - 1 || pos.x > maxX + 1))
+            DestroySelf();
+    }
+
+    void UpdateNibbling()
+    {
+        // Swim toward the bobber
+        Vector3 target = nibbleTarget + new Vector3(0, -0.3f, 0);
+        transform.position = Vector3.MoveTowards(transform.position, target, swimSpeed * 1.5f * Time.deltaTime);
+
+        // Face the bobber
+        float dir = target.x > transform.position.x ? -1f : 1f;
+        transform.localScale = new Vector3(dir * 0.5f, 0.5f, 1);
+
+        // Little nibble motion near bobber
+        if (Vector3.Distance(transform.position, target) < 0.1f)
+        {
+            var pos = target;
+            pos.x += Mathf.Sin(Time.time * 8f) * 0.05f;
+            pos.y += Mathf.Sin(Time.time * 6f) * 0.03f;
+            transform.position = pos;
+        }
+    }
+
+    void UpdateFleeing()
+    {
+        fleeTimer += Time.deltaTime;
+        transform.Translate(Vector3.right * swimDirection * swimSpeed * 3f * Time.deltaTime, Space.World);
+
+        if (fleeTimer > 2f)
+            DestroySelf();
+    }
+
+    public void SetNibbling(Vector3 target)
+    {
+        if (target == Vector3.zero)
+        {
+            IsNibbling = false;
+            return;
+        }
+        IsNibbling = true;
+        nibbleTarget = target;
+    }
+
+    public void SetHooked(bool hooked)
+    {
+        IsHooked = hooked;
+        IsNibbling = false;
+    }
+
+    public void FleeAway()
+    {
+        IsNibbling = false;
+        isFleeing = true;
+        fleeTimer = 0;
+        // Flee in opposite direction from current facing
+        swimDirection = transform.localScale.x > 0 ? -1f : 1f;
+    }
+
+    public void DestroySelf()
+    {
+        Destroy(gameObject);
+    }
+}
