@@ -1,7 +1,9 @@
 using UnityEngine;
+using Unity.Netcode;
 
 /// <summary>
 /// Simple UI for score display and game hints.
+/// Supports both single-player and multiplayer modes.
 /// </summary>
 public class GameUI : MonoBehaviour
 {
@@ -21,12 +23,39 @@ public class GameUI : MonoBehaviour
         fishingSystem = Object.FindFirstObjectByType<FishingSystem>();
     }
 
+    FishingSystem GetLocalFishingSystem()
+    {
+        // In multiplayer, use the local player's fishing system
+        if (NetworkPlayer.LocalPlayer != null)
+            return NetworkPlayer.LocalPlayer.FishingSystem;
+        // In single player, use the cached reference
+        if (fishingSystem == null)
+            fishingSystem = Object.FindFirstObjectByType<FishingSystem>();
+        return fishingSystem;
+    }
+
     void OnGUI()
     {
         InitStyles();
 
-        // Score display (top-right) - show counts per type
-        string scoreText = $"鱼×{fishCount} 靴×{bootCount} 宝×{treasureCount}";
+        // Aggregate scores from all players in multiplayer
+        int totalFish = fishCount, totalBoot = bootCount, totalTreasure = treasureCount;
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            totalFish = 0; totalBoot = 0; totalTreasure = 0;
+            foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+            {
+                var np = client.PlayerObject?.GetComponent<NetworkPlayer>();
+                if (np != null)
+                {
+                    totalFish += np.NetFishScore.Value;
+                    totalBoot += np.NetBootScore.Value;
+                    totalTreasure += np.NetTreasureScore.Value;
+                }
+            }
+        }
+
+        string scoreText = $"鱼×{totalFish} 靴×{totalBoot} 宝×{totalTreasure}";
         var scoreRect = new Rect(Screen.width - 210, 8, 200, 30);
         var shadowRect = new Rect(scoreRect.x + 1, scoreRect.y + 1, scoreRect.width, scoreRect.height);
         GUI.Label(shadowRect, scoreText, shadowStyle);
@@ -38,10 +67,11 @@ public class GameUI : MonoBehaviour
         GUI.Label(titleRect, "钓鱼乐", scoreStyle);
 
         // Input progress bar (when waiting)
-        if (fishingSystem != null && fishingSystem.GetState() == FishingSystem.FishingState.Waiting)
+        var localFS = GetLocalFishingSystem();
+        if (localFS != null && localFS.GetState() == FishingSystem.FishingState.Waiting)
         {
-            int count = fishingSystem.GetInputCount();
-            int total = fishingSystem.GetInputsRequired();
+            int count = localFS.GetInputCount();
+            int total = localFS.GetInputsRequired();
             string progress = "";
             for (int i = 0; i < total; i++)
                 progress += i < count ? "●" : "○";
@@ -93,22 +123,23 @@ public class GameUI : MonoBehaviour
 
     void UpdateHint()
     {
-        if (fishingSystem == null) return;
+        var localFS = GetLocalFishingSystem();
+        if (localFS == null) return;
 
-        switch (fishingSystem.GetState())
+        switch (localFS.GetState())
         {
             case FishingSystem.FishingState.Casting:
                 currentHint = "";
                 break;
             case FishingSystem.FishingState.Waiting:
-                int remaining = fishingSystem.GetInputsRequired() - fishingSystem.GetInputCount();
+                int remaining = localFS.GetInputsRequired() - localFS.GetInputCount();
                 currentHint = $"按任意键收竿! 还需 {remaining} 次";
                 break;
             case FishingSystem.FishingState.Reeling:
                 currentHint = "收竿中...";
                 break;
             case FishingSystem.FishingState.ShowCatch:
-                string itemName = fishingSystem.GetLastCatch() switch
+                string itemName = localFS.GetLastCatch() switch
                 {
                     FishingSystem.CatchType.Fish => "一条鱼",
                     FishingSystem.CatchType.Boot => "一只靴子",

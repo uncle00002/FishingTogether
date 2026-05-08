@@ -49,6 +49,15 @@ public class FishingCharacter : MonoBehaviour
         if (MouthTransform != null) mouthOrigScale = MouthTransform.localScale;
     }
 
+    /// <summary>
+    /// Override the base position (used when spawning at a network-assigned position).
+    /// </summary>
+    public void SetBasePosition(Vector3 pos)
+    {
+        basePosition = pos;
+        transform.position = pos;
+    }
+
     void Update()
     {
         idleTimer += Time.deltaTime;

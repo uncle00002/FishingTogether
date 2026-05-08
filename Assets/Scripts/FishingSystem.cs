@@ -58,15 +58,41 @@ public class FishingSystem : MonoBehaviour
     // Prevent holding key from counting as multiple presses
     bool inputConsumedThisFrame;
 
+    // Network support
+    bool initialized;
+    public bool IsLocal { get; private set; } = true;
+
     void Start()
     {
-        character = Object.FindFirstObjectByType<FishingCharacter>();
+        // Backward compat: auto-init for single player mode
+        if (!initialized)
+        {
+            character = Object.FindFirstObjectByType<FishingCharacter>();
+            if (character != null)
+            {
+                IsLocal = true;
+                CreateRod();
+                CreateFishingLine();
+                CreateBobber();
+                StartCasting();
+                initialized = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Initialize for multiplayer. Called by NetworkPlayer.
+    /// </summary>
+    public void Initialize(FishingCharacter targetCharacter, bool isLocal)
+    {
+        character = targetCharacter;
+        IsLocal = isLocal;
         CreateRod();
         CreateFishingLine();
         CreateBobber();
-
-        // Start with auto-cast
-        StartCasting();
+        if (isLocal)
+            StartCasting();
+        initialized = true;
     }
 
     void CreateRod()
@@ -116,10 +142,70 @@ public class FishingSystem : MonoBehaviour
 
     void Update()
     {
-        HandleInput();
-        UpdateState();
+        if (!initialized) return;
+
+        if (IsLocal)
+        {
+            HandleInput();
+            UpdateState();
+        }
+        else
+        {
+            // Remote players run their own visual animations
+            UpdateRemoteAnimations();
+        }
+
         UpdateRodPosition();
         UpdateFishingLine();
+    }
+
+    /// <summary>
+    /// Drives casting/waiting/reeling animations locally for remote players
+    /// so they appear just as smooth as the local player.
+    /// </summary>
+    void UpdateRemoteAnimations()
+    {
+        stateTimer += Time.deltaTime;
+
+        switch (state)
+        {
+            case FishingState.Casting:
+                castTimer += Time.deltaTime;
+                float ct = Mathf.Clamp01(castTimer / castDuration);
+                Vector3 pos = Vector3.Lerp(bobberStart, bobberTarget, ct);
+                pos.y += Mathf.Sin(ct * Mathf.PI) * 1.5f;
+                if (bobber != null) bobber.transform.position = pos;
+                if (ct >= 1f)
+                {
+                    state = FishingState.Waiting;
+                    stateTimer = 0;
+                    bobberBob = 0;
+                }
+                break;
+
+            case FishingState.Waiting:
+                if (bobber != null)
+                {
+                    bobberBob += Time.deltaTime;
+                    var wPos = bobberTarget;
+                    wPos.y += Mathf.Sin(bobberBob * 2f) * 0.02f;
+                    if (inputCount > 0)
+                    {
+                        float nibble = (float)inputCount / InputsToReel;
+                        wPos.y += Mathf.Sin(bobberBob * 8f) * 0.04f * nibble;
+                    }
+                    bobber.transform.position = wPos;
+                }
+                break;
+
+            case FishingState.Reeling:
+                reelTimer += Time.deltaTime;
+                float rt = Mathf.Clamp01(reelTimer / 0.8f);
+                Vector3 tipPos = GetRodTipWorldPosition();
+                if (bobber != null)
+                    bobber.transform.position = Vector3.Lerp(bobberTarget, tipPos, rt);
+                break;
+        }
     }
 
     void HandleInput()
@@ -496,4 +582,79 @@ public class FishingSystem : MonoBehaviour
     public int GetInputCount() => inputCount;
     public int GetInputsRequired() => InputsToReel;
     public CatchType GetLastCatch() => lastCatch;
+    public bool GetDidCatch() => didCatch;
+    public Vector3 GetBobberPosition() => bobber != null ? bobber.transform.position : Vector3.zero;
+    public Vector3 GetBobberTarget() => bobberTarget;
+
+    // --- Network sync for remote players ---
+
+    /// <summary>
+    /// Apply a full state snapshot from the network (remote players only).
+    /// </summary>
+    public void ApplyNetworkState(FishingState newState, int newInputCount,
+        Vector3 newBobberPos, bool newDidCatch, CatchType newCatchType)
+    {
+        if (IsLocal) return;
+
+        if (state != newState)
+        {
+            // Trigger local animations for the new state
+            switch (newState)
+            {
+                case FishingState.Casting:
+                    bobber.SetActive(true);
+                    fishingLine.enabled = true;
+                    castTimer = 0;
+                    bobberStart = GetRodTipWorldPosition();
+                    bobberTarget = newBobberPos; // Use network position as cast target
+                    if (caughtItemDisplay != null)
+                    {
+                        Destroy(caughtItemDisplay);
+                        caughtItemDisplay = null;
+                    }
+                    break;
+                case FishingState.Waiting:
+                    bobberTarget = newBobberPos;
+                    bobberBob = 0;
+                    break;
+                case FishingState.Reeling:
+                    reelTimer = 0;
+                    bobberTarget = newBobberPos; // Where bobber was before reel-in
+                    break;
+                case FishingState.ShowCatch:
+                    bobber.SetActive(false);
+                    fishingLine.enabled = false;
+                    ShowCaughtItem(newCatchType);
+                    break;
+                case FishingState.ShowNothing:
+                    bobber.SetActive(false);
+                    fishingLine.enabled = false;
+                    break;
+            }
+
+            state = newState;
+            stateTimer = 0;
+        }
+
+        inputCount = newInputCount;
+    }
+
+    /// <summary>
+    /// Update the bobber target for remote Waiting state (for nibble intensity sync).
+    /// </summary>
+    public void SetRemoteBobberPosition(Vector3 pos)
+    {
+        if (IsLocal) return;
+        if (state == FishingState.Waiting)
+            bobberTarget = pos;
+    }
+
+    /// <summary>
+    /// Update input count for remote player (drives bobber nibble intensity).
+    /// </summary>
+    public void SetRemoteInputCount(int count)
+    {
+        if (IsLocal) return;
+        inputCount = count;
+    }
 }

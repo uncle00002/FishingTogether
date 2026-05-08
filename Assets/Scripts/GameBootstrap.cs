@@ -6,20 +6,22 @@ using UnityEngine;
 /// </summary>
 public class GameBootstrap : MonoBehaviour
 {
-    // Color palette
-    static readonly Color SkyTop = new Color(0.53f, 0.81f, 0.92f);
-    static readonly Color SkyBottom = new Color(0.75f, 0.91f, 0.97f);
-    static readonly Color OceanSurface = new Color(0.29f, 0.56f, 0.85f);
-    static readonly Color OceanDeep = new Color(0.10f, 0.23f, 0.36f);
-    static readonly Color WaveColor = new Color(0.42f, 0.71f, 1f, 0.9f);
-    static readonly Color PierWood = new Color(0.55f, 0.41f, 0.08f);
-    static readonly Color PierDark = new Color(0.40f, 0.26f, 0.13f);
-    static readonly Color SkinColor = new Color(1f, 0.84f, 0.71f);
-    static readonly Color HairColor = new Color(0.29f, 0.16f, 0.06f);
-    static readonly Color HatColor = new Color(0.42f, 0.56f, 0.14f);
-    static readonly Color ShirtColor = new Color(1f, 0.84f, 0f);
-    static readonly Color OverallsColor = new Color(0.25f, 0.41f, 0.88f);
-    static readonly Color CheekColor = new Color(1f, 0.6f, 0.6f, 0.5f);
+    public static GameBootstrap Instance { get; private set; }
+
+    // Color palette (public for NetworkPlayer character creation)
+    public static readonly Color SkyTop = new Color(0.53f, 0.81f, 0.92f);
+    public static readonly Color SkyBottom = new Color(0.75f, 0.91f, 0.97f);
+    public static readonly Color OceanSurface = new Color(0.29f, 0.56f, 0.85f);
+    public static readonly Color OceanDeep = new Color(0.10f, 0.23f, 0.36f);
+    public static readonly Color WaveColor = new Color(0.42f, 0.71f, 1f, 0.9f);
+    public static readonly Color PierWood = new Color(0.55f, 0.41f, 0.08f);
+    public static readonly Color PierDark = new Color(0.40f, 0.26f, 0.13f);
+    public static readonly Color SkinColor = new Color(1f, 0.84f, 0.71f);
+    public static readonly Color HairColor = new Color(0.29f, 0.16f, 0.06f);
+    public static readonly Color HatColor = new Color(0.42f, 0.56f, 0.14f);
+    public static readonly Color ShirtColor = new Color(1f, 0.84f, 0f);
+    public static readonly Color OverallsColor = new Color(0.25f, 0.41f, 0.88f);
+    public static readonly Color CheekColor = new Color(1f, 0.6f, 0.6f, 0.5f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoInit()
@@ -30,15 +32,35 @@ public class GameBootstrap : MonoBehaviour
 
     void Awake()
     {
+        Instance = this;
         SetupCamera();
         CreateSky();
         CreateOcean();
         CreatePier();
+        CreateFishSpawner();
+        CreateClouds();
+        CreateNetworkSetup();
+    }
+
+    /// <summary>
+    /// Called when user chooses single player mode.
+    /// Creates character and fishing system the old-fashioned way.
+    /// </summary>
+    public void StartSinglePlayer()
+    {
         CreateCharacter();
         CreateFishingSystem();
-        CreateFishSpawner();
         CreateUI();
-        CreateClouds();
+    }
+
+    void CreateNetworkSetup()
+    {
+        var netGO = new GameObject("[NetworkSetup]");
+        netGO.AddComponent<NetworkSetup>();
+        netGO.AddComponent<LobbyUI>();
+#if STEAM_BUILD
+        netGO.AddComponent<SteamLobbyManager>();
+#endif
     }
 
     void SetupCamera()
@@ -46,8 +68,8 @@ public class GameBootstrap : MonoBehaviour
         var cam = Camera.main;
         if (cam == null) return;
         cam.orthographic = true;
-        cam.orthographicSize = 3.5f; // Tighter view for small desktop pet window
-        cam.transform.position = new Vector3(0, 0.3f, -10);
+        cam.orthographicSize = 4.0f; // Wider view for multiplayer
+        cam.transform.position = new Vector3(0.5f, 0.3f, -10);
         cam.backgroundColor = SkyTop;
     }
 
@@ -83,28 +105,28 @@ public class GameBootstrap : MonoBehaviour
     void CreatePier()
     {
         var pierParent = new GameObject("Pier");
-        pierParent.transform.position = new Vector3(-1.5f, 0, 0);
+        pierParent.transform.position = new Vector3(-0.5f, 0, 0);
 
-        // Main platform
+        // Main platform (wider for multiplayer - up to 4 players)
         var planks = ProceduralSprites.CreateRoundedRect(200, 30, 4, PierWood);
         var platform = ProceduralSprites.CreateSpriteObject("Platform", planks,
             new Vector3(0, 0.1f, 0), pierParent.transform, -50);
-        platform.transform.localScale = new Vector3(1.8f, 1.2f, 1);
+        platform.transform.localScale = new Vector3(3.5f, 1.2f, 1);
 
         // Plank lines on platform
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 9; i++)
         {
             var line = ProceduralSprites.CreateRect(2, 26, PierDark);
             ProceduralSprites.CreateSpriteObject($"PlankLine_{i}", line,
-                new Vector3(-0.7f + i * 0.35f, 0.1f, 0), pierParent.transform, -49);
+                new Vector3(-1.4f + i * 0.35f, 0.1f, 0), pierParent.transform, -49);
         }
 
         // Support posts
         var postSprite = ProceduralSprites.CreateRoundedRect(16, 80, 3, PierDark);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 5; i++)
         {
             var post = ProceduralSprites.CreateSpriteObject($"Post_{i}", postSprite,
-                new Vector3(-0.6f + i * 0.6f, -0.35f, 0), pierParent.transform, -55);
+                new Vector3(-1.2f + i * 0.6f, -0.35f, 0), pierParent.transform, -55);
         }
 
         // Railing on left side
