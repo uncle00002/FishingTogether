@@ -1,13 +1,18 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using System;
 using System.Runtime.InteropServices;
 
 /// <summary>
 /// Makes the game window small, borderless, always-on-top, and positioned at the bottom-right
 /// corner of the screen - like Bongo Cat desktop pet style.
+/// Left-click drag anywhere in the window to move it on the desktop.
 /// </summary>
 public class DesktopPetWindow : MonoBehaviour
 {
+    /// <summary>True while the user is dragging the window.</summary>
+    public static bool IsDraggingWindow { get; private set; }
+
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 
     const int GWL_STYLE = -16;
@@ -55,9 +60,25 @@ public class DesktopPetWindow : MonoBehaviour
     static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey,
         byte bAlpha, uint dwFlags);
 
+    [DllImport("user32.dll")]
+    static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll")]
+    static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct POINT { public int x, y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct RECT { public int left, top, right, bottom; }
+
     static IntPtr hwnd;
     static readonly int windowWidth = 400;
     static readonly int windowHeight = 350;
+
+    // Drag state
+    bool dragging;
+    int dragOffsetX, dragOffsetY;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
@@ -70,6 +91,50 @@ public class DesktopPetWindow : MonoBehaviour
     void Start()
     {
         SetupWindow();
+    }
+
+    void Update()
+    {
+        HandleDrag();
+    }
+
+    void HandleDrag()
+    {
+        if (hwnd == IntPtr.Zero) return;
+        var mouse = Mouse.current;
+        if (mouse == null) return;
+
+        if (mouse.leftButton.wasPressedThisFrame)
+        {
+            // Record offset from cursor to window top-left
+            GetCursorPos(out POINT cursor);
+            GetWindowRect(hwnd, out RECT rect);
+
+            // Only start drag if cursor is inside the window
+            if (cursor.x >= rect.left && cursor.x <= rect.right &&
+                cursor.y >= rect.top && cursor.y <= rect.bottom)
+            {
+                dragging = true;
+                IsDraggingWindow = true;
+                dragOffsetX = cursor.x - rect.left;
+                dragOffsetY = cursor.y - rect.top;
+            }
+        }
+
+        if (mouse.leftButton.wasReleasedThisFrame && dragging)
+        {
+            dragging = false;
+            IsDraggingWindow = false;
+        }
+
+        if (dragging)
+        {
+            GetCursorPos(out POINT cursor);
+            int newX = cursor.x - dragOffsetX;
+            int newY = cursor.y - dragOffsetY;
+            SetWindowPos(hwnd, (IntPtr)HWND_TOPMOST,
+                newX, newY, windowWidth, windowHeight, 0);
+        }
     }
 
     void SetupWindow()

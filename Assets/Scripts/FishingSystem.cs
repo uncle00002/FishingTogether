@@ -211,6 +211,7 @@ public class FishingSystem : MonoBehaviour
     void HandleInput()
     {
         if (state != FishingState.Waiting) return;
+        if (DesktopPetWindow.IsDraggingWindow) return;
 
         // Detect any key or any mouse button press this frame
         bool pressed = false;
