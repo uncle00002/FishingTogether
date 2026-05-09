@@ -78,7 +78,10 @@ public class DesktopPetWindow : MonoBehaviour
 
     // Drag state
     bool dragging;
+    bool pendingPress; // left button is held but hasn't moved beyond threshold yet
     int dragOffsetX, dragOffsetY;
+    int pressStartX, pressStartY;
+    const int dragThreshold = 4; // pixels before a press becomes a drag
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
@@ -106,25 +109,39 @@ public class DesktopPetWindow : MonoBehaviour
 
         if (mouse.leftButton.wasPressedThisFrame)
         {
-            // Record offset from cursor to window top-left
             GetCursorPos(out POINT cursor);
             GetWindowRect(hwnd, out RECT rect);
 
-            // Only start drag if cursor is inside the window
             if (cursor.x >= rect.left && cursor.x <= rect.right &&
                 cursor.y >= rect.top && cursor.y <= rect.bottom)
             {
-                dragging = true;
-                IsDraggingWindow = true;
+                pendingPress = true;
+                pressStartX = cursor.x;
+                pressStartY = cursor.y;
                 dragOffsetX = cursor.x - rect.left;
                 dragOffsetY = cursor.y - rect.top;
             }
         }
 
-        if (mouse.leftButton.wasReleasedThisFrame && dragging)
+        if (mouse.leftButton.wasReleasedThisFrame)
         {
+            pendingPress = false;
             dragging = false;
             IsDraggingWindow = false;
+        }
+
+        // While held, check if moved beyond threshold to start actual drag
+        if (pendingPress && !dragging)
+        {
+            GetCursorPos(out POINT cursor);
+            int dx = cursor.x - pressStartX;
+            int dy = cursor.y - pressStartY;
+            if (dx * dx + dy * dy > dragThreshold * dragThreshold)
+            {
+                dragging = true;
+                IsDraggingWindow = true;
+                pendingPress = false;
+            }
         }
 
         if (dragging)
