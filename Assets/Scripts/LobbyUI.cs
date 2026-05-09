@@ -115,8 +115,15 @@ public class LobbyUI : MonoBehaviour
         // Join room by code
         GUI.Label(new Rect(x, curY, w, 20), "输入房间号:", labelStyle);
         curY += 22;
-        joinCode = GUI.TextField(new Rect(btnX, curY, btnW, 28), joinCode, 8, inputStyle);
+        float inputW = btnW - 55;
+        joinCode = GUI.TextField(new Rect(btnX, curY, inputW, 28), joinCode, 8, inputStyle);
         joinCode = joinCode.ToUpper().Trim();
+        if (GUI.Button(new Rect(btnX + inputW + 5, curY, 50, 28), "粘贴", buttonStyle))
+        {
+            string clip = GUIUtility.systemCopyBuffer;
+            if (!string.IsNullOrEmpty(clip))
+                joinCode = clip.ToUpper().Trim();
+        }
         curY += 33;
 
         if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "加入房间", buttonStyle))
@@ -142,7 +149,9 @@ public class LobbyUI : MonoBehaviour
         {
             GUI.Label(new Rect(x, curY, w, 20), "房间号 (分享给朋友):", labelStyle);
             curY += 25;
-            GUI.Label(new Rect(x, curY, w, 35), setup.JoinCode, codeStyle);
+            GUI.Label(new Rect(x, curY, w - 60, 35), setup.JoinCode, codeStyle);
+            if (GUI.Button(new Rect(x + w - 55, curY + 2, 50, 30), "复制", buttonStyle))
+                GUIUtility.systemCopyBuffer = setup.JoinCode;
             curY += 40;
         }
 
