@@ -17,6 +17,7 @@ public class LobbyUI : MonoBehaviour
     GUIStyle inputStyle;
     GUIStyle codeStyle;
     GUIStyle infoStyle;
+    GUIStyle infoButtonStyle;
     bool stylesInit;
 
     void OnGUI()
@@ -135,6 +136,11 @@ public class LobbyUI : MonoBehaviour
         // Mode indicator
         string modeText = setup.IsSteamAvailable ? "Steam 已连接" : "开发模式 (Relay)";
         GUI.Label(new Rect(x, y + panelHeight() - 30, w, 20), modeText, infoStyle);
+
+        // Display mode button (bottom-right corner of panel)
+        string dispLabel = "显示: " + DesktopPetWindow.GetModeLabel();
+        if (GUI.Button(new Rect(x + w - 130, y + panelHeight() - 55, 130, 22), dispLabel, infoButtonStyle))
+            DesktopPetWindow.CycleMode();
     }
 
     void DrawConnectedScreen(float x, float y, float w, NetworkSetup setup)
@@ -247,6 +253,13 @@ public class LobbyUI : MonoBehaviour
             alignment = TextAnchor.MiddleCenter
         };
         infoStyle.normal.textColor = new Color(0.6f, 0.6f, 0.6f);
+
+        infoButtonStyle = new GUIStyle(GUI.skin.button)
+        {
+            fontSize = 11,
+            alignment = TextAnchor.MiddleCenter
+        };
+        infoButtonStyle.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
     }
 
     public void Show() => isVisible = true;
