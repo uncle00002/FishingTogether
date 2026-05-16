@@ -8,6 +8,7 @@ public class FishPool : MonoBehaviour
     float spawnTimer;
     float spawnInterval = 3f;
     int maxFish = 8;
+    int currentFishCount;
 
     static readonly Color[] FishColors = {
         new Color(1f, 0.55f, 0f),       // Orange
@@ -37,8 +38,7 @@ public class FishPool : MonoBehaviour
             spawnTimer = 0;
             spawnInterval = Random.Range(2f, 5f);
 
-            int currentCount = Object.FindObjectsByType<SwimmingFish>(FindObjectsSortMode.None).Length;
-            if (currentCount < maxFish)
+            if (currentFishCount < maxFish)
             {
                 SpawnFish();
             }
@@ -59,5 +59,13 @@ public class FishPool : MonoBehaviour
         Vector3 startPos = new Vector3(spawnX, spawnY, 0);
 
         fish.Initialize(color, speed, startPos, direction);
+        fish.SetOwnerPool(this);
+        currentFishCount++;
+    }
+
+    public void OnFishDestroyed()
+    {
+        currentFishCount--;
+        if (currentFishCount < 0) currentFishCount = 0;
     }
 }

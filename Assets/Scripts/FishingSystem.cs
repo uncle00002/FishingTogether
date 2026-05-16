@@ -115,6 +115,22 @@ public class FishingSystem : MonoBehaviour
         UpdateRodPosition();
     }
 
+    // Shared material for fishing lines (avoid per-instance allocation + Shader.Find)
+    static Material sharedLineMaterial;
+
+    // Cached catch sprites (created once, reused across catches)
+    static Sprite cachedBootSprite;
+    static Sprite cachedTreasureSprite;
+    static readonly Sprite[] cachedFishSprites = new Sprite[3];
+    static readonly Color[] fishSpriteColors = {
+        new Color(1f, 0.55f, 0f),
+        new Color(0f, 0.81f, 0.82f),
+        new Color(1f, 0.41f, 0.71f)
+    };
+
+    // Cached GameUI reference (avoid FindFirstObjectByType per catch)
+    GameUI cachedGameUI;
+
     void CreateFishingLine()
     {
         var lineGO = new GameObject("FishingLine");
@@ -124,7 +140,9 @@ public class FishingSystem : MonoBehaviour
         fishingLine.startWidth = 0.015f;
         fishingLine.endWidth = 0.01f;
         fishingLine.positionCount = 3;
-        fishingLine.material = new Material(Shader.Find("Sprites/Default"));
+        if (sharedLineMaterial == null)
+            sharedLineMaterial = new Material(Shader.Find("Sprites/Default"));
+        fishingLine.material = sharedLineMaterial;
         fishingLine.startColor = new Color(0.8f, 0.8f, 0.8f, 0.8f);
         fishingLine.endColor = new Color(0.7f, 0.7f, 0.7f, 0.6f);
         fishingLine.sortingOrder = 14;
@@ -309,8 +327,9 @@ public class FishingSystem : MonoBehaviour
             character?.SetState(FishingCharacter.CharacterState.Celebrating);
             ShowCaughtItem(lastCatch);
 
-            var ui = Object.FindFirstObjectByType<GameUI>();
-            if (ui != null) ui.AddCatch(lastCatch);
+            if (cachedGameUI == null)
+                cachedGameUI = Object.FindFirstObjectByType<GameUI>();
+            if (cachedGameUI != null) cachedGameUI.AddCatch(lastCatch);
         }
         else
         {
@@ -408,19 +427,21 @@ public class FishingSystem : MonoBehaviour
         switch (type)
         {
             case CatchType.Fish:
-                sprite = ProceduralSprites.CreateFishSprite(48, 32,
-                    new Color[] {
-                        new Color(1f, 0.55f, 0f),
-                        new Color(0f, 0.81f, 0.82f),
-                        new Color(1f, 0.41f, 0.71f)
-                    }[Random.Range(0, 3)]);
+                int colorIdx = Random.Range(0, 3);
+                if (cachedFishSprites[colorIdx] == null)
+                    cachedFishSprites[colorIdx] = ProceduralSprites.CreateFishSprite(48, 32, fishSpriteColors[colorIdx]);
+                sprite = cachedFishSprites[colorIdx];
                 break;
             case CatchType.Boot:
-                sprite = CreateBootSprite();
+                if (cachedBootSprite == null)
+                    cachedBootSprite = CreateBootSprite();
+                sprite = cachedBootSprite;
                 scale = 0.6f;
                 break;
             case CatchType.Treasure:
-                sprite = CreateTreasureSprite();
+                if (cachedTreasureSprite == null)
+                    cachedTreasureSprite = CreateTreasureSprite();
+                sprite = cachedTreasureSprite;
                 scale = 0.7f;
                 break;
             default:

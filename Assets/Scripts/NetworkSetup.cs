@@ -162,10 +162,6 @@ public class NetworkSetup : MonoBehaviour
         playerGO.SetActive(true);
         playerGO.name = $"Player_{clientId}";
 
-        // Move to active scene so camera can render it
-        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(
-            playerGO, UnityEngine.SceneManagement.SceneManager.GetActiveScene());
-
         playerGO.GetComponent<NetworkObject>().SpawnAsPlayerObject(clientId, true);
         Debug.Log($"Player {clientId} spawned");
     }

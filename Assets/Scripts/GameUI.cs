@@ -18,6 +18,10 @@ public class GameUI : MonoBehaviour
 
     FishingSystem fishingSystem;
 
+    // Cached multiplayer scores (refreshed every 0.5s instead of every OnGUI)
+    int cachedTotalFish, cachedTotalBoot, cachedTotalTreasure;
+    float scoreRefreshTimer;
+
     void Start()
     {
         fishingSystem = Object.FindFirstObjectByType<FishingSystem>();
@@ -42,17 +46,25 @@ public class GameUI : MonoBehaviour
         int totalFish = fishCount, totalBoot = bootCount, totalTreasure = treasureCount;
         if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
         {
-            totalFish = 0; totalBoot = 0; totalTreasure = 0;
-            foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+            scoreRefreshTimer -= Time.deltaTime;
+            if (scoreRefreshTimer <= 0f)
             {
-                var np = client.PlayerObject?.GetComponent<NetworkPlayer>();
-                if (np != null)
+                scoreRefreshTimer = 0.5f;
+                cachedTotalFish = 0; cachedTotalBoot = 0; cachedTotalTreasure = 0;
+                foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
                 {
-                    totalFish += np.NetFishScore.Value;
-                    totalBoot += np.NetBootScore.Value;
-                    totalTreasure += np.NetTreasureScore.Value;
+                    var np = client.PlayerObject?.GetComponent<NetworkPlayer>();
+                    if (np != null)
+                    {
+                        cachedTotalFish += np.NetFishScore.Value;
+                        cachedTotalBoot += np.NetBootScore.Value;
+                        cachedTotalTreasure += np.NetTreasureScore.Value;
+                    }
                 }
             }
+            totalFish = cachedTotalFish;
+            totalBoot = cachedTotalBoot;
+            totalTreasure = cachedTotalTreasure;
         }
 
         string scoreText = $"鱼×{totalFish} 靴×{totalBoot} 宝×{totalTreasure}";

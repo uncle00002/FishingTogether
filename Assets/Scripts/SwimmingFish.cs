@@ -27,6 +27,11 @@ public class SwimmingFish : MonoBehaviour
     float turnCooldown;
     float lifetime;
 
+    FishPool ownerPool;
+
+    // Cache fish sprites by color to avoid creating duplicate textures
+    static readonly System.Collections.Generic.Dictionary<Color, Sprite> spriteCache = new();
+
     public void Initialize(Color color, float speed, Vector3 startPos, float direction)
     {
         FishColor = color;
@@ -36,8 +41,12 @@ public class SwimmingFish : MonoBehaviour
         wobbleSpeed = Random.Range(2f, 4f);
         wobbleAmount = Random.Range(0.01f, 0.03f);
 
-        // Create the fish sprite
-        var sprite = ProceduralSprites.CreateFishSprite(48, 32, color);
+        // Create or reuse cached fish sprite
+        if (!spriteCache.TryGetValue(color, out var sprite))
+        {
+            sprite = ProceduralSprites.CreateFishSprite(48, 32, color);
+            spriteCache[color] = sprite;
+        }
         var sr = gameObject.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         sr.sortingOrder = -80;
@@ -167,8 +176,14 @@ public class SwimmingFish : MonoBehaviour
         swimDirection = transform.localScale.x > 0 ? -1f : 1f;
     }
 
+    public void SetOwnerPool(FishPool pool)
+    {
+        ownerPool = pool;
+    }
+
     public void DestroySelf()
     {
+        ownerPool?.OnFishDestroyed();
         Destroy(gameObject);
     }
 }

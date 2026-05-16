@@ -39,7 +39,14 @@ public class GameBootstrap : MonoBehaviour
         CreatePier();
         CreateFishSpawner();
         CreateClouds();
+        CreatePanelManager();
         CreateNetworkSetup();
+    }
+
+    void CreatePanelManager()
+    {
+        var go = new GameObject("[PanelManager]");
+        go.AddComponent<PanelManager>();
     }
 
     /// <summary>
