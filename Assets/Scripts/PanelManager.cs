@@ -71,9 +71,8 @@ public class PanelManager : MonoBehaviour
         var panel = panelGO.AddComponent<PlayerPanel>();
 
         panels[playerIndex] = panel;
-        int total = PanelCount;
 
-        panel.Initialize(playerIndex, total, isLocal);
+        panel.Initialize(playerIndex, isLocal);
 
         // Update viewports for all existing panels
         RecalculateViewports();
