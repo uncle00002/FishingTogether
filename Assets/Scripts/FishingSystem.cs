@@ -62,6 +62,18 @@ public class FishingSystem : MonoBehaviour
     bool initialized;
     public bool IsLocal { get; private set; } = true;
 
+    // Panel layer for rendering isolation (-1 = default/no panel)
+    int panelLayer = -1;
+
+    void OnDestroy()
+    {
+        if (caughtItemDisplay != null)
+        {
+            Destroy(caughtItemDisplay);
+            caughtItemDisplay = null;
+        }
+    }
+
     void Start()
     {
         // Backward compat: auto-init for single player mode
@@ -81,7 +93,7 @@ public class FishingSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// Initialize for multiplayer. Called by NetworkPlayer.
+    /// Initialize for panel/multiplayer. Called by PlayerPanel or NetworkPlayer.
     /// </summary>
     public void Initialize(FishingCharacter targetCharacter, bool isLocal)
     {
@@ -93,6 +105,15 @@ public class FishingSystem : MonoBehaviour
         if (isLocal)
             StartCasting();
         initialized = true;
+    }
+
+    /// <summary>
+    /// Sets the panel layer so dynamically created objects (caught item display)
+    /// are rendered by the correct panel camera.
+    /// </summary>
+    public void SetPanelLayer(int layer)
+    {
+        panelLayer = layer;
     }
 
     void CreateRod()
@@ -282,7 +303,9 @@ public class FishingSystem : MonoBehaviour
         character?.SetState(FishingCharacter.CharacterState.Casting);
 
         bobberStart = GetRodTipWorldPosition();
-        bobberTarget = new Vector3(
+        // Bobber lands relative to this panel's world position (not hardcoded origin)
+        Vector3 panelOrigin = transform.position;
+        bobberTarget = panelOrigin + new Vector3(
             Random.Range(0.5f, 3f),
             Random.Range(-0.8f, -0.3f),
             0
@@ -463,7 +486,10 @@ public class FishingSystem : MonoBehaviour
 
         caughtItemDisplay = ProceduralSprites.CreateSpriteObject("CaughtItem", sprite,
             charPos + new Vector3(0.3f, 1.2f, 0), null, 20);
+        caughtItemDisplay.transform.SetParent(transform);
         caughtItemDisplay.transform.localScale = new Vector3(scale, scale, 1);
+        if (panelLayer >= 0)
+            caughtItemDisplay.layer = panelLayer;
     }
 
     Sprite CreateBootSprite()

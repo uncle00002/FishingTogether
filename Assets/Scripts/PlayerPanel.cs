@@ -25,7 +25,8 @@ public class PlayerPanel : MonoBehaviour
 
     /// <summary>
     /// Initializes the panel: offsets it in world space, creates an independent
-    /// orthographic camera with culling mask scoped to this panel's layer.
+    /// orthographic camera with culling mask scoped to this panel's layer,
+    /// then creates the environment, character, and fishing system.
     /// Viewport rect is not set here — PanelManager.RecalculateViewports handles it.
     /// </summary>
     public void Initialize(int index, bool isLocal)
@@ -38,6 +39,40 @@ public class PlayerPanel : MonoBehaviour
         transform.localPosition = new Vector3(index * PANEL_WORLD_OFFSET, 0f, 0f);
 
         CreateCamera();
+        CreateEnvironment();
+        CreateCharacterAndFishing();
+    }
+
+    /// <summary>
+    /// Creates the full environment (sky, ocean, pier, waves, clouds, fish) for this panel.
+    /// </summary>
+    void CreateEnvironment()
+    {
+        PanelEnvironmentFactory.CreatePanelEnvironment(transform, PanelLayer);
+    }
+
+    /// <summary>
+    /// Creates the FishingCharacter and FishingSystem within this panel.
+    /// Character is placed at the pier position; all objects are set to the panel's layer.
+    /// </summary>
+    void CreateCharacterAndFishing()
+    {
+        // Character position relative to panel (at the pier)
+        Vector3 charWorldPos = transform.position + new Vector3(-1.2f, 0.2f, 0f);
+        Character = CharacterFactory.Create(transform, charWorldPos,
+            GameBootstrap.HatColor, GameBootstrap.ShirtColor);
+        SetLayerRecursive(Character.gameObject, PanelLayer);
+
+        // FishingSystem as child of this panel
+        var fishingGO = new GameObject("FishingSystem");
+        fishingGO.transform.SetParent(transform);
+        fishingGO.transform.localPosition = Vector3.zero;
+        FishingSystem = fishingGO.AddComponent<FishingSystem>();
+        FishingSystem.Initialize(Character, IsLocal);
+        FishingSystem.SetPanelLayer(PanelLayer);
+
+        // Set layer on all fishing visuals (rod, line, bobber)
+        SetLayerRecursive(fishingGO, PanelLayer);
     }
 
     void CreateCamera()
