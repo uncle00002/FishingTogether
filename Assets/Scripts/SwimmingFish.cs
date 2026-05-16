@@ -103,8 +103,8 @@ public class SwimmingFish : MonoBehaviour
             }
         }
 
-        // Random direction change
-        if (Random.value < 0.002f)
+        // Random direction change (frame-rate independent: ~12% chance per second)
+        if (Random.value < 0.12f * Time.deltaTime)
         {
             swimDirection *= -1;
             transform.localScale = new Vector3(swimDirection > 0 ? -0.5f : 0.5f, 0.5f, 1);

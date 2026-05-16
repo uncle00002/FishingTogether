@@ -305,6 +305,9 @@ public class NetworkSetup : MonoBehaviour
         State = ConnectionState.Ready;
         JoinCode = "";
         ErrorMessage = "";
+
+        // Re-show lobby UI
+        GetComponent<LobbyUI>()?.Show();
     }
 
     void EnsureGameUI()
