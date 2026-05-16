@@ -189,7 +189,7 @@ public class GameBootstrap : MonoBehaviour
 }
 
 /// <summary>
-/// Simple cloud drifting behavior.
+/// Simple cloud drifting behavior. Uses localPosition for panel-relative movement.
 /// </summary>
 public class CloudDrift : MonoBehaviour
 {
@@ -202,8 +202,10 @@ public class CloudDrift : MonoBehaviour
 
     void Update()
     {
-        transform.Translate(Vector3.right * speed * Time.deltaTime);
-        if (transform.position.x > 12f)
-            transform.position = new Vector3(-12f, transform.position.y, 0);
+        var pos = transform.localPosition;
+        pos.x += speed * Time.deltaTime;
+        if (pos.x > 12f)
+            pos.x = -12f;
+        transform.localPosition = pos;
     }
 }

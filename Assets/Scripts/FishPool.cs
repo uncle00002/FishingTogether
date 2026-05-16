@@ -5,6 +5,11 @@ using UnityEngine;
 /// </summary>
 public class FishPool : MonoBehaviour
 {
+    /// <summary>
+    /// Layer to assign to spawned fish. -1 means no layer override (legacy behavior).
+    /// </summary>
+    public int PanelLayer { get; set; } = -1;
+
     float spawnTimer;
     float spawnInterval = 3f;
     int maxFish = 8;
@@ -48,6 +53,7 @@ public class FishPool : MonoBehaviour
     void SpawnFish()
     {
         var fishGO = new GameObject("Fish");
+        fishGO.transform.SetParent(transform);
         var fish = fishGO.AddComponent<SwimmingFish>();
 
         Color color = FishColors[Random.Range(0, FishColors.Length)];
@@ -60,6 +66,8 @@ public class FishPool : MonoBehaviour
 
         fish.Initialize(color, speed, startPos, direction);
         fish.SetOwnerPool(this);
+        if (PanelLayer >= 0)
+            PlayerPanel.SetLayerRecursive(fishGO, PanelLayer);
         currentFishCount++;
     }
 

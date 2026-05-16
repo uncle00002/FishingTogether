@@ -37,7 +37,7 @@ public class SwimmingFish : MonoBehaviour
         FishColor = color;
         swimSpeed = speed;
         swimDirection = direction;
-        transform.position = startPos;
+        transform.localPosition = startPos;
         wobbleSpeed = Random.Range(2f, 4f);
         wobbleAmount = Random.Range(0.01f, 0.03f);
 
@@ -89,13 +89,13 @@ public class SwimmingFish : MonoBehaviour
         verticalWobble += wobbleSpeed * Time.deltaTime;
         float y = Mathf.Sin(verticalWobble) * wobbleAmount;
 
-        transform.Translate(new Vector3(x, y, 0), Space.World);
+        transform.Translate(new Vector3(x, y, 0), Space.Self);
 
         // Turn at bounds
         turnCooldown -= Time.deltaTime;
         if (turnCooldown <= 0)
         {
-            if (transform.position.x > maxX || transform.position.x < minX)
+            if (transform.localPosition.x > maxX || transform.localPosition.x < minX)
             {
                 swimDirection *= -1;
                 transform.localScale = new Vector3(swimDirection > 0 ? -0.5f : 0.5f, 0.5f, 1);
@@ -112,9 +112,9 @@ public class SwimmingFish : MonoBehaviour
         }
 
         // Keep in vertical bounds
-        var pos = transform.position;
+        var pos = transform.localPosition;
         pos.y = Mathf.Clamp(pos.y, minY, maxY);
-        transform.position = pos;
+        transform.localPosition = pos;
 
         // Destroy if too old and off screen
         if (lifetime > 30f && (pos.x < minX - 1 || pos.x > maxX + 1))
@@ -123,28 +123,28 @@ public class SwimmingFish : MonoBehaviour
 
     void UpdateNibbling()
     {
-        // Swim toward the bobber
+        // Swim toward the bobber (nibbleTarget is in local space)
         Vector3 target = nibbleTarget + new Vector3(0, -0.3f, 0);
-        transform.position = Vector3.MoveTowards(transform.position, target, swimSpeed * 1.5f * Time.deltaTime);
+        transform.localPosition = Vector3.MoveTowards(transform.localPosition, target, swimSpeed * 1.5f * Time.deltaTime);
 
         // Face the bobber
-        float dir = target.x > transform.position.x ? -1f : 1f;
+        float dir = target.x > transform.localPosition.x ? -1f : 1f;
         transform.localScale = new Vector3(dir * 0.5f, 0.5f, 1);
 
         // Little nibble motion near bobber
-        if (Vector3.Distance(transform.position, target) < 0.1f)
+        if (Vector3.Distance(transform.localPosition, target) < 0.1f)
         {
             var pos = target;
             pos.x += Mathf.Sin(Time.time * 8f) * 0.05f;
             pos.y += Mathf.Sin(Time.time * 6f) * 0.03f;
-            transform.position = pos;
+            transform.localPosition = pos;
         }
     }
 
     void UpdateFleeing()
     {
         fleeTimer += Time.deltaTime;
-        transform.Translate(Vector3.right * swimDirection * swimSpeed * 3f * Time.deltaTime, Space.World);
+        transform.Translate(Vector3.right * swimDirection * swimSpeed * 3f * Time.deltaTime, Space.Self);
 
         if (fleeTimer > 2f)
             DestroySelf();
