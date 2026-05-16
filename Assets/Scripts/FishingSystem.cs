@@ -100,23 +100,34 @@ public class FishingSystem : MonoBehaviour
         rod = new GameObject("FishingRod");
         rod.transform.SetParent(transform);
 
-        var rodSprite = ProceduralSprites.CreateRoundedRect(6, 120, 2, new Color(0.55f, 0.35f, 0.15f));
-        ProceduralSprites.CreateSpriteObject("RodBody", rodSprite, Vector3.zero, rod.transform, 15);
+        if (cachedRodBodySprite == null)
+            cachedRodBodySprite = ProceduralSprites.CreateRoundedRect(6, 120, 2, new Color(0.55f, 0.35f, 0.15f));
+        ProceduralSprites.CreateSpriteObject("RodBody", cachedRodBodySprite, Vector3.zero, rod.transform, 15);
 
-        var tipSprite = ProceduralSprites.CreateRoundedRect(3, 60, 1, new Color(0.7f, 0.5f, 0.3f));
-        rodTip = ProceduralSprites.CreateSpriteObject("RodTip", tipSprite, new Vector3(0, 0.9f, 0), rod.transform, 15);
+        if (cachedRodTipSprite == null)
+            cachedRodTipSprite = ProceduralSprites.CreateRoundedRect(3, 60, 1, new Color(0.7f, 0.5f, 0.3f));
+        rodTip = ProceduralSprites.CreateSpriteObject("RodTip", cachedRodTipSprite, new Vector3(0, 0.9f, 0), rod.transform, 15);
 
-        var reelSprite = ProceduralSprites.CreateCircle(8, new Color(0.5f, 0.5f, 0.55f));
-        ProceduralSprites.CreateSpriteObject("Reel", reelSprite, new Vector3(0.05f, -0.3f, 0), rod.transform, 16);
+        if (cachedReelSprite == null)
+            cachedReelSprite = ProceduralSprites.CreateCircle(8, new Color(0.5f, 0.5f, 0.55f));
+        ProceduralSprites.CreateSpriteObject("Reel", cachedReelSprite, new Vector3(0.05f, -0.3f, 0), rod.transform, 16);
 
-        var handleSprite = ProceduralSprites.CreateRoundedRect(10, 20, 3, new Color(0.3f, 0.2f, 0.1f));
-        ProceduralSprites.CreateSpriteObject("Handle", handleSprite, new Vector3(0, -0.55f, 0), rod.transform, 14);
+        if (cachedHandleSprite == null)
+            cachedHandleSprite = ProceduralSprites.CreateRoundedRect(10, 20, 3, new Color(0.3f, 0.2f, 0.1f));
+        ProceduralSprites.CreateSpriteObject("Handle", cachedHandleSprite, new Vector3(0, -0.55f, 0), rod.transform, 14);
 
         UpdateRodPosition();
     }
 
     // Shared material for fishing lines (avoid per-instance allocation + Shader.Find)
     static Material sharedLineMaterial;
+
+    // Cached rod sprites (created once, shared across all FishingSystem instances)
+    static Sprite cachedRodBodySprite;
+    static Sprite cachedRodTipSprite;
+    static Sprite cachedReelSprite;
+    static Sprite cachedHandleSprite;
+    static Sprite cachedBobberSprite;
 
     // Cached catch sprites (created once, reused across catches)
     static Sprite cachedBootSprite;
@@ -152,8 +163,9 @@ public class FishingSystem : MonoBehaviour
 
     void CreateBobber()
     {
-        var bobberSprite = ProceduralSprites.CreateBobber(16, Color.red, Color.white);
-        bobber = ProceduralSprites.CreateSpriteObject("Bobber", bobberSprite, new Vector3(2f, -0.5f, 0), transform, 12);
+        if (cachedBobberSprite == null)
+            cachedBobberSprite = ProceduralSprites.CreateBobber(16, Color.red, Color.white);
+        bobber = ProceduralSprites.CreateSpriteObject("Bobber", cachedBobberSprite, new Vector3(2f, -0.5f, 0), transform, 12);
         bobber.transform.localScale = new Vector3(0.7f, 0.7f, 1);
         bobber.SetActive(false);
     }

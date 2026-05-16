@@ -12,7 +12,7 @@ public class FishingCharacter : MonoBehaviour
     public Transform RightEye;
     public Transform MouthTransform;
 
-    Vector3 basePosition;
+    Vector3 baseLocalPosition;
     float idleTimer;
     float blinkTimer;
     float blinkInterval = 3f;
@@ -41,7 +41,7 @@ public class FishingCharacter : MonoBehaviour
 
     void Start()
     {
-        basePosition = transform.position;
+        baseLocalPosition = transform.localPosition;
         blinkTimer = Random.Range(2f, 4f);
 
         if (LeftEye != null) leftEyeOrigScale = LeftEye.localScale;
@@ -54,8 +54,8 @@ public class FishingCharacter : MonoBehaviour
     /// </summary>
     public void SetBasePosition(Vector3 pos)
     {
-        basePosition = pos;
-        transform.position = pos;
+        baseLocalPosition = pos;
+        transform.localPosition = pos;
     }
 
     void Update()
@@ -131,7 +131,7 @@ public class FishingCharacter : MonoBehaviour
     {
         // Gentle bobbing
         float bob = Mathf.Sin(idleTimer * 1.5f) * 0.02f;
-        transform.position = basePosition + new Vector3(0, bob, 0);
+        transform.localPosition = baseLocalPosition + new Vector3(0, bob, 0);
 
         // Head slight tilt
         if (HeadTransform != null)
@@ -164,7 +164,7 @@ public class FishingCharacter : MonoBehaviour
     {
         // Patient waiting - gentle movement
         float bob = Mathf.Sin(idleTimer * 1f) * 0.015f;
-        transform.position = basePosition + new Vector3(0, bob, 0);
+        transform.localPosition = baseLocalPosition + new Vector3(0, bob, 0);
 
         // Head looking at water
         if (HeadTransform != null)
@@ -179,7 +179,7 @@ public class FishingCharacter : MonoBehaviour
     {
         // Bouncing excitedly
         float bounce = Mathf.Abs(Mathf.Sin(stateTimer * 8f)) * 0.08f;
-        transform.position = basePosition + new Vector3(0, bounce, 0);
+        transform.localPosition = baseLocalPosition + new Vector3(0, bounce, 0);
 
         // Head perks up
         if (HeadTransform != null)
@@ -197,7 +197,7 @@ public class FishingCharacter : MonoBehaviour
     {
         // Pulling motion
         float pull = Mathf.Sin(stateTimer * 6f) * 0.04f;
-        transform.position = basePosition + new Vector3(pull, 0.02f, 0);
+        transform.localPosition = baseLocalPosition + new Vector3(pull, 0.02f, 0);
 
         // Arm pulling back
         if (RightArm != null)
@@ -214,7 +214,7 @@ public class FishingCharacter : MonoBehaviour
     {
         // Happy jumping
         float jump = Mathf.Abs(Mathf.Sin(stateTimer * 4f)) * 0.15f;
-        transform.position = basePosition + new Vector3(0, jump, 0);
+        transform.localPosition = baseLocalPosition + new Vector3(0, jump, 0);
 
         // Happy eyes (^ ^)
         SetEyeScale(new Vector3(1, 0.3f, 1));
@@ -235,7 +235,7 @@ public class FishingCharacter : MonoBehaviour
     {
         // Slump down
         float droop = -0.03f;
-        transform.position = basePosition + new Vector3(0, droop, 0);
+        transform.localPosition = baseLocalPosition + new Vector3(0, droop, 0);
 
         // Head down
         if (HeadTransform != null)
